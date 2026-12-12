@@ -512,17 +512,12 @@ function renderHome() {
   const items = filteredItems();
   catalogShell.classList.add('catalog-mode');
 
-  app.innerHTML = `<section class="catalog-hero" aria-labelledby="catalog-title">
-    <p class="hero-kicker">PRA DEIXAR À MÃO</p>
-    <h1 id="catalog-title">O que você precisa,<br><span>sem procurar no chat.</span></h1>
-    <p class="hero-copy">Programas e links úteis que a gente juntou por aqui. Procure pelo nome ou passeie pelas categorias.</p>
-    <p class="hero-count"><span>${state.items.length}</span> itens no catálogo</p>
-  </section>
-  <section class="catalog-tools" id="catalog">
+  app.innerHTML = `<section class="catalog-tools" id="catalog">
     <div class="result-meta">${resultMetaHTML(items)}</div>
   </section>
   <section class="grid${state.view === 'list' ? ' list-view' : ''}">${items.length ? items.map((item, index) => cardHTML(item, index)).join('') : `<div class="empty">${escapeHTML(SITE_TEXTS.noResults)}</div>`}</section>`;
-  app.querySelector('.catalog-hero').after(catalogToolbar, filterPanel);
+  catalogShell.insertBefore(catalogToolbar, app);
+  catalogShell.insertBefore(filterPanel, app);
   updateSearchControls();
   renderCatalogControls();
 }

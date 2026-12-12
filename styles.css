@@ -439,7 +439,7 @@ iconify-icon.icon { display: inline-flex; align-items: center; justify-content: 
 .notice-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notice-label { font-size: 10px; font-weight: 770; letter-spacing: .1em; }
 .notice-summary { color: var(--notice-muted); font-size: 11px; font-weight: 450; letter-spacing: 0; }
-.notice-chevron { width: 27px; height: 27px; flex: 0 0 27px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--notice-accent) 22%, transparent); border-radius: 50%; color: var(--notice-accent); font-size: 17px; line-height: 1; transition: transform .2s ease, background .2s ease; }
+.notice-chevron { width: 27px; height: 27px; flex: 0 0 27px; display: grid; place-items: center; border: 0; border-radius: 0; color: var(--notice-accent); font-size: 17px; line-height: 1; transition: transform .2s ease, background .2s ease; }
 .dynamic-bar.is-open .notice-chevron { transform: rotate(45deg); background: color-mix(in srgb, var(--notice-accent) 8%, transparent); }
 .expand { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .28s ease, opacity .2s ease; }
 .expand.open { grid-template-rows: 1fr; opacity: 1; }
@@ -639,11 +639,11 @@ html { scroll-behavior: auto; }
 .card-content { padding: 18px 19px 15px; }
 .card-meta { min-height: 26px; justify-content: flex-end; margin-bottom: 14px; }
 .card-category { font-size: 10px; font-weight: 600; letter-spacing: .01em; text-transform: none; }
-.card-platforms .platform-badge { position: relative; padding: 3px; border: 0; border-radius: 0; color: var(--muted); background: transparent; }
-.card-platforms .platform-badge .icon { width: 14px; height: 14px; min-width: 14px; min-height: 14px; flex-basis: 14px; }
+.card-platforms .platform-badge { position: relative; width: 18px; height: 18px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 0; color: var(--muted); background: transparent; }
+.card-platforms .platform-badge .icon { width: 15px; height: 15px; min-width: 15px; min-height: 15px; flex-basis: 15px; }
 .card-platforms .platform-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 .detail-platforms .platform-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; }
-.card-logo { padding: 5px; border: 1px solid var(--line); border-radius: 11px; background: color-mix(in srgb, var(--surface-raised) 72%, transparent); }
+.card-logo { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .card h2 { font-size: 17px; font-weight: 620; letter-spacing: -.025em; }
 .card-description { margin-top: 10px; font-size: 13px; line-height: 1.6; }
 .card-foot {
@@ -705,7 +705,7 @@ html { scroll-behavior: auto; }
 .section-block h3 { font-weight: 620; }
 .dynamic-bar { border-radius: 12px; }
 .notice-label { font-size: 12px; font-weight: 650; letter-spacing: 0; }
-.notice-chevron { border-radius: 8px; }
+.notice-chevron { border: 0; border-radius: 0; background: transparent; }
 .footer { margin-top: 44px; }
 .footer-note { font-size: 11px; }
 .copyright { color: var(--muted); font-weight: 500; }
