@@ -71,7 +71,7 @@ function applyAppearance() {
   document.documentElement.classList.toggle('theme-light', appearance.theme === 'light');
   document.documentElement.classList.toggle('motion-off', !appearance.animations || reducedMotion.matches);
   document.documentElement.classList.toggle('glass-off', !appearance.glass);
-  document.querySelector('meta[name="theme-color"]').content = appearance.theme === 'light' ? '#f4f2ec' : '#000000';
+  document.querySelector('meta[name="theme-color"]').content = appearance.theme === 'light' ? '#f2f3ef' : '#0b0d0c';
   document.querySelector('#theme-icon').setAttribute('icon', appearance.theme === 'light' ? 'solar:sun-2-linear' : 'solar:moon-stars-linear');
   document.querySelector('#theme-toggle').setAttribute('aria-label', `Mudar para tema ${appearance.theme === 'light' ? 'escuro' : 'claro'}`);
   document.querySelector('#animations-choice').checked = appearance.animations;
@@ -528,7 +528,13 @@ function renderHome() {
   const items = filteredItems();
   document.querySelector('.catalog-shell').classList.add('catalog-mode');
 
-  app.innerHTML = `<section class="catalog-tools" id="catalog">
+  app.innerHTML = `<section class="catalog-hero" aria-labelledby="catalog-title">
+    <p class="hero-kicker">UM CATÁLOGO DE APPS E LINKS</p>
+    <h1 id="catalog-title">Procurando um programa?<br><span>Começa por aqui.</span></h1>
+    <p class="hero-copy">Apps, ferramentas e serviços reunidos do nosso servidor — sem ter que catar links pelo chat.</p>
+    <p class="hero-count"><span>${state.items.length}</span> itens no catálogo</p>
+  </section>
+  <section class="catalog-tools" id="catalog">
     <div class="result-meta">${resultMetaHTML(items)}</div>
   </section>
   <section class="grid${state.view === 'list' ? ' list-view' : ''}">${items.length ? items.map((item, index) => cardHTML(item, index)).join('') : `<div class="empty">${escapeHTML(SITE_TEXTS.noResults)}</div>`}</section>`;
@@ -585,7 +591,7 @@ async function renderDetail(slug) {
     const important = Boolean(item.important || item.importanttxt);
     const warning = Boolean(item.warn || item.warnTitle);
     const information = Boolean(item.info || item.infotxt);
-    const guide = Boolean(item.guiatxt);
+    const guide = Boolean(item.guiatxt || item.guia);
     const hasNotices = warning || information || guide;
     const images = Array.isArray(item.Image) ? item.Image : item.Image ? [item.Image] : [];
     const links = Array.isArray(item.ButtonLink) ? item.ButtonLink : item.ButtonLink ? [item.ButtonLink] : [];
@@ -615,7 +621,7 @@ async function renderDetail(slug) {
           ${hasNotices ? '<div class="line-sep" role="separator"></div>' : ''}
           ${warning ? detailBarWithFlip('warn', item.warnTitle || SITE_TEXTS.commonWarningLabel, item.warn) : ''}
           ${information ? detailBarWithFlip('info', item.info || SITE_TEXTS.informationLabel, item.infotxt || item.info) : ''}
-          ${guide ? detailBarWithFlip('guide', item.guia || SITE_TEXTS.guideLabel, item.guiatxt) : ''}
+          ${guide ? detailBarWithFlip('guide', item.guia || SITE_TEXTS.guideLabel, item.guiatxt || item.guia) : ''}
         </div>
       </article>
     </div>`;
