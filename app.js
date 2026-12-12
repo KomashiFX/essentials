@@ -1,18 +1,16 @@
 const SITE_TEXTS = Object.freeze({
-  openAction: 'ABRIR',
   noResults: 'Nenhum resultado encontrado.',
   loading: 'Carregando',
-  errorTitle: 'OCORREU UM ERRO',
-  errorDescription: 'Algo aconteceu, perdão, isso será arrumado em breve.',
-  backToCatalog: 'VOLTAR AO CATÁLOGO',
-  contentTitle: 'Conteúdo',
+  errorTitle: 'Opa, algo deu errado',
+  errorDescription: 'Não conseguimos carregar esta página. Volte ao catálogo e tente novamente.',
+  backToCatalog: 'Voltar ao catálogo',
+  contentTitle: 'Sobre',
   imagesTitle: 'Imagens',
-  guideLabel: 'GUIA DE USO',
-  informationLabel: 'INFORMAÇÃO',
-  commonWarningLabel: 'AVISO',
-  importantLabel: 'AVISO IMPORTANTE',
-  criticalLabel: 'CONTEÚDO CRÍTICO',
-  linkLabel: 'ABRIR LINK',
+  guideLabel: 'Guia de uso',
+  informationLabel: 'Informação',
+  commonWarningLabel: 'Aviso',
+  importantLabel: 'Aviso importante',
+  linkLabel: 'Abrir link',
 });
 
 const state = {
@@ -25,9 +23,11 @@ const state = {
 };
 
 const app = document.querySelector('#app');
+const catalogShell = document.querySelector('.catalog-shell');
+const catalogToolbar = document.querySelector('.catalog-toolbar');
+const filterPanel = document.querySelector('#catalog-filter-panel');
 let searchTimer;
 
-const detailTimers = new Set();
 const APPEARANCE_KEY = 'essentials-appearance';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let themeWarningTimer;
@@ -71,23 +71,12 @@ function applyAppearance() {
   document.documentElement.classList.toggle('theme-light', appearance.theme === 'light');
   document.documentElement.classList.toggle('motion-off', !appearance.animations || reducedMotion.matches);
   document.documentElement.classList.toggle('glass-off', !appearance.glass);
-  document.querySelector('meta[name="theme-color"]').content = appearance.theme === 'light' ? '#f2f3ef' : '#0b0d0c';
+  document.querySelector('meta[name="theme-color"]').content = appearance.theme === 'light' ? '#f2f3ef' : '#090b0a';
   document.querySelector('#theme-icon').setAttribute('icon', appearance.theme === 'light' ? 'solar:sun-2-linear' : 'solar:moon-stars-linear');
   document.querySelector('#theme-toggle').setAttribute('aria-label', `Mudar para tema ${appearance.theme === 'light' ? 'escuro' : 'claro'}`);
   document.querySelector('#animations-choice').checked = appearance.animations;
   document.querySelector('#glass-choice').checked = appearance.glass;
   if (!appearance.glass) document.querySelectorAll('.cursor-glow.pointer-lit').forEach(element => element.classList.remove('pointer-lit'));
-  if (!appearance.animations || reducedMotion.matches) {
-    detailTimers.forEach(timer => {
-      clearTimeout(timer);
-      clearInterval(timer);
-    });
-    detailTimers.clear();
-    document.querySelectorAll('[data-marquee]').forEach(track => {
-      track.style.animation = 'none';
-    });
-  }
-
 }
 
 function hideThemeWarning() {
@@ -131,7 +120,7 @@ const icons = {
   content: 'solar:document-text-linear',
   info: 'solar:info-circle-linear',
   warning: 'solar:danger-triangle-linear',
-  critical: 'material-symbols:warning-rounded',
+  unavailable: 'mdi:cancel',
   guide: 'solar:book-2-linear',
   computer: 'mdi:desktop-classic',
   phone: 'mdi:cellphone-android',
@@ -385,7 +374,7 @@ function platformBadges(platforms) {
   return unique.map(key => {
     const meta = map[key] || { label: key, icon: 'tag' };
     const platformIcon = icon(meta.icon);
-    return `<span class="platform-badge">${platformIcon}<span>${escapeHTML(meta.label)}</span></span>`;
+    return `<span class="platform-badge" title="${escapeHTML(meta.label)}"><span class="platform-label">${escapeHTML(meta.label)}</span>${platformIcon}</span>`;
   }).join('');
 }
 
@@ -397,22 +386,21 @@ function cardHTML(item, index = 0) {
   const logo = item.Logo || item.logo;
   const platforms = platformBadges(item.Platforms);
   const category = normalizeCategory(item.Category);
-  const critical = item.critical || item.removed || item.criticaltxt || item.removedtxt;
+  const available = item.available !== false;
 
-  return `<a class="card cursor-glow" style="--card-index:${index}" href="#/item/${encodeURIComponent(item.slug)}">
+  return `<a class="card cursor-glow${available ? '' : ' unavailable'}" style="--card-index:${index}" href="#/item/${encodeURIComponent(item.slug)}" aria-label="${escapeHTML(item.Title)} — ${available ? 'ver detalhes' : 'indisponível'}">
     <div class="card-content">
       <div class="card-meta">
-        ${category ? `<div class="card-category">${icon('tag')}<span>${escapeHTML(category)}</span></div>` : ''}
         ${platforms ? `<div class="card-platforms">${platforms}</div>` : ''}
       </div>
       <div class="card-title-row">
         ${logoMarkup(logo)}
         <h2>${escapeHTML(item.Title)}</h2>
-        ${critical ? `<span class="critical-badge" role="img" aria-label="Conteúdo removido" title="Conteúdo removido">${icon('critical')}</span>` : ''}
       </div>
       <div class="card-description markdown">${cardDescriptionHTML(item.Description)}</div>
     </div>
-    <div class="card-foot"><span>${SITE_TEXTS.openAction}</span><span class="card-foot-icon" aria-hidden="true">${icon('open')}</span></div>
+    <div class="card-foot"><span>${available ? category || 'Ver detalhes' : 'Indisponível'}</span><span class="card-foot-icon" aria-hidden="true">${icon(available ? 'open' : 'unavailable')}</span></div>
+    ${available ? '' : `<span class="availability-overlay" aria-hidden="true">${icon('unavailable')}<span>Indisponível</span></span>`}
   </a>`;
 }
 
@@ -420,17 +408,15 @@ function noticeIcon(type) {
   return type === 'guide' ? 'guide' : type === 'info' ? 'info' : 'warning';
 }
 
-function marqueeBar(type, text, content) {
-  const className = type === 'warn' ? 'warn-bar' : type === 'info' ? 'info-bar' : 'important-bar critical-bar';
+function noticeBar(type, text, content) {
+  const className = type === 'warn' ? 'warn-bar' : type === 'info' ? 'info-bar' : 'important-bar';
   const label = escapeHTML(text);
 
-  return `<div class="dynamic-bar ${className}" data-marquee-bar>
+  return `<div class="dynamic-bar ${className}">
     <button class="notice-button" data-expand="${escapeHTML(type)}" type="button" aria-expanded="false">
       <span class="notice-main">
         <span class="notice-icon" aria-hidden="true">${icon(noticeIcon(type))}</span>
-        <span class="notice-label marquee-label">
-          <span class="marquee-clip"><span class="marquee-track" data-marquee><span class="marquee-group"><span>${label}</span><span class="marquee-separator" aria-hidden="true">•</span></span></span></span>
-        </span>
+        <span class="notice-label">${label}</span>
       </span>
       <span class="notice-chevron" aria-hidden="true">+</span>
     </button>
@@ -453,16 +439,16 @@ function summarizeNotice(value, maxLength = 150) {
   return `${source.slice(0, maxLength - 1).trimEnd()}…`;
 }
 
-function detailBarWithFlip(type, shortText, longText) {
+function detailNoticeBar(type, shortText, longText) {
   const className = type === 'warn' ? 'warn-bar' : type === 'guide' ? 'guide-bar' : 'info-bar';
   const label = shortText || (type === 'guide' ? SITE_TEXTS.guideLabel : type === 'info' ? SITE_TEXTS.informationLabel : SITE_TEXTS.commonWarningLabel);
   const summary = summarizeNotice(longText);
 
-  return `<div class="dynamic-bar ${className}" data-notice-flip>
+  return `<div class="dynamic-bar ${className}">
     <button class="notice-button" data-expand="${escapeHTML(type)}" type="button" aria-expanded="false">
       <span class="notice-main">
         <span class="notice-icon" aria-hidden="true">${icon(noticeIcon(type))}</span>
-        <span class="notice-stack" aria-live="polite">
+        <span class="notice-stack">
           <span class="notice-line notice-label">${escapeHTML(label)}</span>
           <span class="notice-line notice-summary">${escapeHTML(summary)}</span>
         </span>
@@ -474,7 +460,6 @@ function detailBarWithFlip(type, shortText, longText) {
 }
 
 function renderLoading() {
-  document.body.classList.remove('critical-mode');
   app.innerHTML = `<div class="loading-screen" role="status" aria-live="polite"><span class="loading-mark" aria-hidden="true">${icon('loading')}</span><span>${SITE_TEXTS.loading}</span></div>`;
 }
 
@@ -524,27 +509,28 @@ function filteredItems() {
 }
 
 function renderHome() {
-  document.body.classList.remove('critical-mode');
   const items = filteredItems();
-  document.querySelector('.catalog-shell').classList.add('catalog-mode');
+  catalogShell.classList.add('catalog-mode');
 
   app.innerHTML = `<section class="catalog-hero" aria-labelledby="catalog-title">
-    <p class="hero-kicker">UM CATÁLOGO DE APPS E LINKS</p>
-    <h1 id="catalog-title">Procurando um programa?<br><span>Começa por aqui.</span></h1>
-    <p class="hero-copy">Apps, ferramentas e serviços reunidos do nosso servidor — sem ter que catar links pelo chat.</p>
+    <p class="hero-kicker">PRA DEIXAR À MÃO</p>
+    <h1 id="catalog-title">O que você precisa,<br><span>sem procurar no chat.</span></h1>
+    <p class="hero-copy">Programas e links úteis que a gente juntou por aqui. Procure pelo nome ou passeie pelas categorias.</p>
     <p class="hero-count"><span>${state.items.length}</span> itens no catálogo</p>
   </section>
   <section class="catalog-tools" id="catalog">
     <div class="result-meta">${resultMetaHTML(items)}</div>
   </section>
   <section class="grid${state.view === 'list' ? ' list-view' : ''}">${items.length ? items.map((item, index) => cardHTML(item, index)).join('') : `<div class="empty">${escapeHTML(SITE_TEXTS.noResults)}</div>`}</section>`;
+  app.querySelector('.catalog-hero').after(catalogToolbar, filterPanel);
   updateSearchControls();
   renderCatalogControls();
 }
 
 function renderError(code = '500') {
-  document.body.classList.remove('critical-mode');
-  document.querySelector('.catalog-shell').classList.remove('catalog-mode');
+  catalogShell.classList.remove('catalog-mode');
+  catalogShell.insertBefore(catalogToolbar, app);
+  catalogShell.insertBefore(filterPanel, app);
   app.innerHTML = `<section class="error-screen" role="alert">
     <div class="error-icon" aria-hidden="true">${icon('open')}</div>
     <div class="error-code">${escapeHTML(code)}</div>
@@ -557,7 +543,9 @@ function renderError(code = '500') {
 let detailRouteToken = 0;
 
 async function renderDetail(slug) {
-  document.querySelector('.catalog-shell').classList.remove('catalog-mode');
+  catalogShell.classList.remove('catalog-mode');
+  catalogShell.insertBefore(catalogToolbar, app);
+  catalogShell.insertBefore(filterPanel, app);
   const currentToken = ++detailRouteToken;
   const meta = state.items.find(item => item.slug === slug);
 
@@ -575,19 +563,7 @@ async function renderDetail(slug) {
     const item = { ...meta, ...await response.json() };
     if (currentToken !== detailRouteToken) return;
 
-    const criticalTitle = item.critical || item.removed || '';
-    const criticalText = item.criticaltxt || item.removedtxt || '';
-    if (criticalTitle || criticalText) {
-      document.body.classList.add('critical-mode');
-      app.innerHTML = `<section class="critical-screen" role="alert">
-        <span class="critical-screen-icon" aria-hidden="true">${icon('critical')}</span>
-        <h1>${escapeHTML(criticalTitle || SITE_TEXTS.criticalLabel)}</h1>
-        ${criticalText ? `<div class="critical-description markdown">${markdownHTML(criticalText)}</div>` : ''}
-        <a class="critical-back" href="#/">${icon('back')} ${escapeHTML(SITE_TEXTS.backToCatalog)}</a>
-      </section>`;
-      return;
-    }
-
+    const available = item.available !== false;
     const important = Boolean(item.important || item.importanttxt);
     const warning = Boolean(item.warn || item.warnTitle);
     const information = Boolean(item.info || item.infotxt);
@@ -607,21 +583,22 @@ async function renderDetail(slug) {
 
     app.innerHTML = `<div class="detail-wrap">
       <a class="back" href="#/">${icon('back')} ${escapeHTML(SITE_TEXTS.backToCatalog)}</a>
-      ${important ? marqueeBar('important', item.important || SITE_TEXTS.importantLabel, item.importanttxt || '') : ''}
+      ${important ? noticeBar('important', item.important || SITE_TEXTS.importantLabel, item.importanttxt || '') : ''}
       <article class="detail">
         <header class="detail-head">
           ${category || platforms ? `<div class="detail-meta">${category ? `<span class="detail-category">${icon('tag')} ${escapeHTML(category)}</span>` : ''}${platforms ? `<div class="detail-platforms">${platforms}</div>` : ''}</div>` : ''}
           <h1 class="detail-title">${escapeHTML(item.Title)}</h1>
+          ${available ? '' : `<p class="availability-notice" role="status">${icon('unavailable')}<span>Indisponível no momento</span></p>`}
           <div class="detail-desc markdown">${markdownHTML(item.Description)}</div>
-          ${buttons ? `<div class="actions">${buttons}</div>` : ''}
+          ${available && buttons ? `<div class="actions">${buttons}</div>` : ''}
         </header>
         <div class="detail-body">
           ${content ? `<div class="section-block markdown"><h3>${icon('content')} ${escapeHTML(SITE_TEXTS.contentTitle)}</h3>${markdownHTML(content)}</div>` : ''}
           ${images.length ? `<div class="section-block"><h3>${icon('gallery')} ${escapeHTML(SITE_TEXTS.imagesTitle)}</h3><div class="images">${images.map(src => `<img loading="lazy" decoding="async" src="${escapeHTML(src)}" alt="Imagem de ${escapeHTML(item.Title)}">`).join('')}</div></div>` : ''}
           ${hasNotices ? '<div class="line-sep" role="separator"></div>' : ''}
-          ${warning ? detailBarWithFlip('warn', item.warnTitle || SITE_TEXTS.commonWarningLabel, item.warn) : ''}
-          ${information ? detailBarWithFlip('info', item.info || SITE_TEXTS.informationLabel, item.infotxt || item.info) : ''}
-          ${guide ? detailBarWithFlip('guide', item.guia || SITE_TEXTS.guideLabel, item.guiatxt || item.guia) : ''}
+          ${warning ? detailNoticeBar('warn', item.warnTitle || SITE_TEXTS.commonWarningLabel, item.warn) : ''}
+          ${information ? detailNoticeBar('info', item.info || SITE_TEXTS.informationLabel, item.infotxt || item.info) : ''}
+          ${guide ? detailNoticeBar('guide', item.guia || SITE_TEXTS.guideLabel, item.guiatxt || item.guia) : ''}
         </div>
       </article>
     </div>`;
@@ -634,12 +611,6 @@ async function renderDetail(slug) {
 }
 
 function wireBars() {
-  detailTimers.forEach(timer => {
-    clearTimeout(timer);
-    clearInterval(timer);
-  });
-  detailTimers.clear();
-
   document.querySelectorAll('[data-expand]').forEach(button => {
     if (button.dataset.bound) return;
     button.dataset.bound = '1';
@@ -655,39 +626,6 @@ function wireBars() {
     });
   });
 
-  if (!appearance.animations || reducedMotion.matches) return;
-
-  document.querySelectorAll('[data-marquee]').forEach(track => {
-    const clip = track.closest('.marquee-clip');
-    const group = track.querySelector('.marquee-group');
-    if (!clip || !group) return;
-    track.style.animation = '';
-
-    requestAnimationFrame(() => {
-      if (track.dataset.prepared) return;
-      track.dataset.prepared = '1';
-
-      while (group.scrollWidth < clip.clientWidth + 100 && group.firstElementChild) {
-        group.insertAdjacentHTML('beforeend', group.firstElementChild.outerHTML);
-      }
-
-      track.append(group.cloneNode(true));
-      const travelWidth = Math.max(group.scrollWidth, clip.clientWidth);
-      track.style.setProperty('--marquee-duration', `${Math.max(10, travelWidth / 34)}s`);
-    });
-  });
-
-  document.querySelectorAll('[data-notice-flip]').forEach(bar => {
-    const showSummary = () => {
-      if (bar.classList.contains('is-open')) return;
-      bar.classList.toggle('show-summary');
-    };
-
-    const first = setTimeout(showSummary, 2400);
-    const cycle = setInterval(showSummary, 6200);
-    detailTimers.add(first);
-    detailTimers.add(cycle);
-  });
 }
 
 async function route() {
@@ -715,7 +653,6 @@ window.addEventListener('keydown', event => {
 
 reducedMotion.addEventListener?.('change', () => {
   applyAppearance();
-  if (appearance.animations && !reducedMotion.matches && document.querySelector('.detail')) wireBars();
 });
 
 document.querySelector('#search').addEventListener('input', event => {
